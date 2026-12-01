@@ -5,7 +5,9 @@
     :style="styleExternalIcon"
     class="svg-external-icon svg-icon"
   />
-  <svg v-bind="$attrs" v-else :class="svgClass" aria-hidden="true">
+  <svg v-bind="$attrs" v-else :class="[svgClass, {
+    'svg-icon--asset-catalog': iconClass === 'asset-catalog'
+  }]" aria-hidden="true">
     <use :href="iconName" />
   </svg>
 </template>
@@ -67,4 +69,16 @@ export default {
 :deep(path) {
   fill: inherit !important;
 }
+
+.svg-icon--asset-catalog {
+  transform: scale(1.25);
+  transform-origin: center;
+}
+
+.svg-icon:has(use[href="#icon-pam-my-requests"]),
+.svg-icon:has(use[href="#icon-pam-review-requests"]) {
+  transform: scale(1.18);
+  transform-origin: center;
+}
+
 </style>

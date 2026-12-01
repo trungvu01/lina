@@ -47,6 +47,12 @@ export default {
       type: Function,
       default: null
     },
+    // Optional explicit filter metadata for custom, scoped list endpoints.
+    // Ordinary list pages continue to use their existing API metadata.
+    fieldOptions: {
+      type: Array,
+      default: null
+    },
     singleChoiceFields: {
       type: Array,
       default: () => []
@@ -92,6 +98,12 @@ export default {
   watch: {
     url() {
       this.genericOptions()
+    },
+    fieldOptions: {
+      handler() {
+        if (this.url) this.genericOptions()
+      },
+      deep: true
     }
   },
   async mounted() {
@@ -154,6 +166,11 @@ export default {
     },
     async genericOptions() {
       const requestId = ++this.optionsRequestId
+      if (this.fieldOptions !== null) {
+        this.searchMeta = { operators: ['icontains_any'] }
+        this.internalOptions = this.fieldOptions
+        return
+      }
       const data = await this.optionUrlMeta()
       const filters = getFilterMeta(data)
       const options = []

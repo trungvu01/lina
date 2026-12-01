@@ -4,6 +4,11 @@ import { BASE_URL } from '@/utils/common/index'
 import empty from '@/layout/empty'
 import store from '@/store'
 
+const isSystemAdmin = () => Boolean(
+  store.getters.currentUser?.system_roles && store.getters.isSystemAdmin
+)
+const isRequestAdmin = () => isSystemAdmin() || Boolean(store.getters.currentUserIsSuperAdmin)
+
 export default {
   path: '/workbench/',
   component: Layout,
@@ -84,6 +89,58 @@ export default {
             icon: 'file-manager',
             external: true,
             permissions: ['rbac.view_filemanager']
+          }
+        }
+      ]
+    },
+    {
+      path: '/workbench/asset-requests',
+      name: 'AssetRequests',
+      alwaysShow: true,
+      component: empty,
+      redirect: () => ({ name: isRequestAdmin() ? 'ReviewAccessRequests' : 'AssetCatalog' }),
+      meta: {
+        title: i18n.t('AssetRequestsGroup'),
+        permissions: []
+      },
+      children: [
+        {
+          path: 'access',
+          name: 'AssetCatalog',
+          beforeEnter: () => isRequestAdmin() ? { name: 'MyHome' } : true,
+          component: () => import('@/views/workbench/AssetCatalog'),
+          meta: {
+            title: i18n.t('AssetRequestsAccess'),
+            icon: 'asset-catalog',
+            disableGoBack: true,
+            permissions: ['perms.view_myassets'],
+            hidden: isRequestAdmin
+          }
+        },
+        {
+          path: 'my',
+          name: 'MyAccessRequests',
+          beforeEnter: () => isRequestAdmin() ? { name: 'MyHome' } : true,
+          component: () => import('@/views/workbench/AssetCatalog/MyAccessRequests.vue'),
+          meta: {
+            title: i18n.t('MyAccessRequests'),
+            icon: 'pam-my-requests',
+            disableGoBack: true,
+            permissions: ['perms.view_myassets'],
+            hidden: isRequestAdmin
+          }
+        },
+        {
+          path: 'review',
+          name: 'ReviewAccessRequests',
+          beforeEnter: () => isSystemAdmin() ? true : { name: 'MyHome' },
+          component: () => import('@/views/workbench/AssetCatalog/ReviewAccessRequests.vue'),
+          meta: {
+            title: i18n.t('ReviewAccessRequests'),
+            icon: 'pam-review-requests',
+            disableGoBack: true,
+            permissions: ['perms.review_assetaccessrequest'],
+            hidden: () => !isSystemAdmin()
           }
         }
       ]

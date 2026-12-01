@@ -1,0 +1,54 @@
+FROM pam/lina:mp4-v15-final
+
+WORKDIR /data
+
+# Asset Requests
+COPY src/views/workbench/AssetCatalog/ \
+     /data/src/views/workbench/AssetCatalog/
+
+# Routes
+COPY src/router/console/perms.js \
+     /data/src/router/console/perms.js
+
+COPY src/router/workbench/index.js \
+     /data/src/router/workbench/index.js
+
+# Translations
+COPY src/i18n/langs/en.json \
+     src/i18n/langs/vi.json \
+     /data/src/i18n/langs/
+
+# Native table and search components
+COPY src/components/Table/AutoDataTable/index.vue \
+     /data/src/components/Table/AutoDataTable/index.vue
+
+COPY src/components/Table/AutoDataSearch/index.vue \
+     /data/src/components/Table/AutoDataSearch/index.vue
+
+# Native permission actions
+COPY src/views/perms/AssetPermission/components/PermissionActions.vue \
+     /data/src/views/perms/AssetPermission/components/PermissionActions.vue
+
+# Icons
+COPY src/components/Widgets/SvgIcon/index.vue \
+     /data/src/components/Widgets/SvgIcon/index.vue
+
+COPY src/icons/svg/asset-catalog.svg \
+     src/icons/svg/pam-my-requests.svg \
+     src/icons/svg/pam-cancel-request.svg \
+     src/icons/svg/pam-review-requests.svg \
+     /data/src/icons/svg/
+
+# Shared detail utility
+COPY src/utils/pamDetailTags.js \
+     /data/src/utils/pamDetailTags.js
+
+# Remove obsolete Visibility source from base image
+RUN rm -rf /data/src/views/perms/AssetVisibility \
+    && rm -f /data/src/icons/svg/asset-visibility.svg
+
+# Build frontend
+RUN rm -rf /data/lina /opt/lina \
+    && yarn build:prod \
+    && test -f /data/lina/index.html \
+    && cp -a /data/lina /opt/lina

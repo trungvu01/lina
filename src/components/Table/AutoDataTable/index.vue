@@ -536,6 +536,19 @@ export default {
         this.meta = this.applyQueryCapabilities(actionMeta, filters, ordering)
 
         this.generateTotalColumns()
+
+        // Restrict explicitly configured read-only tables.
+        if (
+          this.config.strictColumns === true &&
+          Array.isArray(this.config.columns)
+        ) {
+          const allowedColumns = new Set(this.config.columns)
+
+          this.totalColumns = this.totalColumns.filter(
+            column => allowedColumns.has(column.prop)
+          )
+        }
+
         this.cleanColumnsShow()
         this.filterShowColumns({ reload })
         this.generatePopoverColumns()
