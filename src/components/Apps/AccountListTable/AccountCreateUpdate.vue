@@ -11,6 +11,7 @@
           v-if="!loading"
           ref="form"
           :account="account"
+          :rotation-edit="!!account.id && !operationFlag"
           :add-template="addTemplate"
           :asset="asset"
           @add="addAccount"

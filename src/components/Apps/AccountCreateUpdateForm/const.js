@@ -346,9 +346,55 @@ export const accountFieldsMeta = (vm) => {
       label: vm.$t('SecretReset'),
       helpText: vm.$t('SecretResetHelpText'),
       hidden: (formValue) => formValue.secret_type === 'ssh_certificate',
+      on: {
+        change: ([value], updateForm) => {
+          if (
+            vm.pamRotationManaged &&
+            value &&
+            !vm.pamRotationSchedule?.enabled
+          ) {
+            updateForm({ pam_rotation_interval: 30 })
+          }
+        }
+      },
       el: {
         get disabled() {
-          return vm.isDisabled
+          if (vm.isDisabled) return true
+          if (!vm.pamRotationManaged) return false
+
+          const schedule = vm.pamRotationSchedule
+
+          return !schedule ||
+            (
+              !schedule.enabled &&
+              ['queued', 'running', 'needs_review']
+                .includes(schedule.status)
+            )
+        }
+      }
+    },
+
+    pam_rotation_interval: {
+      type: 'select',
+      label: vm.$t('PAMAutoRotationInterval'),
+      options: [
+        { label: vm.$t('PAMAutoRotation30Minutes'), value: 30 },
+        { label: vm.$t('PAMAutoRotation1Hour'), value: 60 },
+        { label: vm.$t('PAMAutoRotation8Hours'), value: 480 },
+        { label: vm.$t('PAMAutoRotation24Hours'), value: 1440 }
+      ],
+      hidden: (formValue) => {
+        return !vm.pamRotationManaged ||
+          formValue.secret_type !== 'password' ||
+          !formValue.secret_reset
+      },
+      el: {
+        value: 30,
+        get disabled() {
+          return vm.isDisabled ||
+            !vm.pamRotationSchedule ||
+            ['queued', 'running', 'needs_review']
+              .includes(vm.pamRotationSchedule.status)
         }
       }
     }

@@ -40,6 +40,10 @@ export default {
       type: Boolean,
       default: true
     },
+    rotationEdit: {
+      type: Boolean,
+      default: false
+    },
     addTemplate: {
       type: Boolean,
       default: false
@@ -48,6 +52,8 @@ export default {
   data() {
     return {
       loading: true,
+      pamRotationManaged: false,
+      pamRotationSchedule: null,
       isDisabled: false,
       usernameChanged: false,
       followingTemplate: this.account?.follow_template ?? this.addTemplate,
@@ -92,7 +98,8 @@ export default {
             'access_key',
             'passphrase',
             'api_key',
-            'secret_reset'
+            'secret_reset',
+            'pam_rotation_interval'
           ]
         ],
         [this.$t('Other'), ['push_now', 'params', 'on_invalid', 'is_active', 'comment']]
@@ -115,12 +122,117 @@ export default {
     try {
       await this.getPlatform()
       this.setSecretTypeOptions()
+      await this.loadRotationSettings()
       this.getDefaultAssets()
     } finally {
       this.loading = false
     }
   },
   methods: {
+    async loadRotationSettings() {
+      const platformType =
+        this.iPlatform?.type?.value || this.iPlatform?.type
+
+      const secretType =
+        this.account?.secret_type?.value || this.account?.secret_type
+
+      this.pamRotationManaged = Boolean(
+        this.rotationEdit &&
+        this.account?.id &&
+        this.account?.payload !== 'pam_account_clone' &&
+        !this.addTemplate &&
+        !this.isDisabled &&
+        !this.$store.getters.currentOrgIsRoot &&
+        this.$hasPerm('accounts.change_account') &&
+        ['linux', 'windows'].includes(platformType) &&
+        secretType === 'password'
+      )
+
+      if (!this.pamRotationManaged) return
+
+      this.fieldsMeta.secret_reset.helpText =
+        this.$t('PAMAutoRotationEditHelp')
+
+      try {
+        const result = await this.$axios.get(
+          `/api/v1/accounts/accounts/${this.account.id}/auto-rotation/`
+        )
+
+        this.pamRotationSchedule = result
+
+        // Do not activate legacy accounts merely by opening Edit.
+        this.form.secret_reset = result.enabled
+
+        this.form.pam_rotation_interval = result.enabled
+          ? result.interval_minutes
+          : 30
+
+      } catch {
+        this.$message.error(this.$t('PAMAutoRotationLoadError'))
+      }
+    },
+
+    prepareRotationPayload(form) {
+      const rawInterval = form.pam_rotation_interval
+      delete form.pam_rotation_interval
+
+      if (!this.pamRotationManaged) return true
+
+      const original = this.pamRotationSchedule
+
+      if (!original) {
+        this.$message.error(this.$t('PAMAutoRotationLoadError'))
+        return false
+      }
+
+      const secretType = form.secret_type?.value || form.secret_type
+
+      const enabled = secretType === 'password' &&
+        Boolean(form.secret_reset ?? original.enabled)
+
+      const interval = Number(
+        rawInterval ?? (original.enabled
+          ? original.interval_minutes
+          : 30)
+      )
+
+      // Preserve the legacy permission on unrelated edits.
+      delete form.secret_reset
+
+      const changed =
+        enabled !== original.enabled ||
+        (enabled && interval !== original.interval_minutes)
+
+      if (!changed) return true
+
+      if (enabled && ![30, 60, 480, 1440].includes(interval)) {
+        this.$message.error(this.$t('PAMAutoRotationSaveError'))
+        return false
+      }
+
+      if (enabled && (form.push_now || form.is_active === false)) {
+        this.$message.error(this.$t('PAMAutoRotationConflict'))
+        return false
+      }
+
+      if (
+        enabled &&
+        !original.enabled &&
+        form[secretType]
+      ) {
+        this.$message.error(this.$t('PAMAutoRotationPasswordConflict'))
+        return false
+      }
+
+      form.pam_auto_rotation = { enabled }
+
+      if (enabled) {
+        form.pam_auto_rotation.interval_minutes = interval
+      }
+
+      return true
+    },
+
     async getDefaultAssets() {
       const assetId = this.$route.query.asset_id
       if (assetId && !this.form.name) {
@@ -151,6 +263,10 @@ export default {
       })
     },
     confirm(form) {
+      form = { ...form }
+
+      if (!this.prepareRotationPayload(form)) return
+
       const secretType = form.secret_type || 'password'
       form.secret = form[secretType]
       form.secret = this.encryptPassword ? encryptPassword(form.secret) : form.secret

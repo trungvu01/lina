@@ -4,6 +4,16 @@
       <AutoDetailCard v-bind="detail" :fields="detailFields" :object="object" />
       <template #right>
         <QuickActions :actions="quickActions" type="primary" />
+        <AutoRotation
+          v-if="
+            object.id &&
+            (object.secret_type?.value || object.secret_type) === 'password' &&
+            $hasPerm('accounts.view_account') &&
+            !$store.getters.currentOrgIsRoot
+          "
+          :key="object.id"
+          :account="object"
+        />
         <IBox
           v-if="object.secret_type?.value === 'password' && $hasPerm('tickets.view_ticket')"
           title="TicketViewSecret"
@@ -45,6 +55,7 @@ import QuickActions from '@/components/Common/QuickActions/index.vue'
 import IBox from '@/components/Common/IBox'
 import ViewSecret from '@/components/Apps/AccountListTable/ViewSecret.vue'
 import AccountSecretTicketRequest from './AccountSecretTicketRequest.vue'
+import AutoRotation from './AutoRotation.vue'
 import { openTaskPage } from '@/utils/jms/index'
 import AutomationParamsForm from '@/views/assets/Platform/AutomationParamsSetting.vue'
 import AssetDetail from '@/views/assets/Asset/AssetDetail'
@@ -60,7 +71,8 @@ export default {
     AssetDetail,
     AutomationParamsForm,
     ViewSecret,
-    AccountSecretTicketRequest
+    AccountSecretTicketRequest,
+    AutoRotation
   },
   props: {
     object: {
@@ -279,7 +291,7 @@ export default {
             }
           }
           if (field === 'secret_reset') {
-            return { key: this.$t('SecretReset'), value: this.object.secret_reset }
+            return { key: this.$t('PAMCredentialRotationAllowed'), value: this.object.secret_reset }
           }
           if (field === 'follow_template') {
             return { key: this.$t('FollowTemplate'), value: this.object.follow_template }

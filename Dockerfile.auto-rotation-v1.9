@@ -1,0 +1,11 @@
+FROM pam/lina:auto-rotation-v1.8.1
+
+WORKDIR /data
+
+COPY src/components/Apps/AccountCreateUpdateForm/index.vue \
+     /data/src/components/Apps/AccountCreateUpdateForm/index.vue
+
+RUN rm -rf /data/lina /opt/lina \
+    && yarn build:prod \
+    && test -s /data/lina/index.html \
+    && cp -a /data/lina /opt/lina

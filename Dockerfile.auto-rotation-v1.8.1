@@ -1,0 +1,22 @@
+FROM pam/lina:auto-rotation-v1.8
+
+WORKDIR /data
+
+COPY src/components/Apps/AccountListTable/AccountCreateUpdate.vue \
+     /data/src/components/Apps/AccountListTable/AccountCreateUpdate.vue
+
+COPY src/components/Apps/AccountCreateUpdateForm/index.vue \
+     src/components/Apps/AccountCreateUpdateForm/const.js \
+     /data/src/components/Apps/AccountCreateUpdateForm/
+
+COPY src/views/accounts/Account/AccountDetail/AutoRotation.vue \
+     /data/src/views/accounts/Account/AccountDetail/AutoRotation.vue
+
+COPY src/i18n/langs/en.json \
+     src/i18n/langs/vi.json \
+     /data/src/i18n/langs/
+
+RUN rm -rf /data/lina /opt/lina \
+    && yarn build:prod \
+    && test -s /data/lina/index.html \
+    && cp -a /data/lina /opt/lina

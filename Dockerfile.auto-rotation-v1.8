@@ -1,0 +1,16 @@
+FROM pam/lina:asset-requests-v7-final
+
+WORKDIR /data
+
+COPY src/views/accounts/Account/AccountDetail/Detail.vue \
+     src/views/accounts/Account/AccountDetail/AutoRotation.vue \
+     /data/src/views/accounts/Account/AccountDetail/
+
+COPY src/i18n/langs/en.json \
+     src/i18n/langs/vi.json \
+     /data/src/i18n/langs/
+
+RUN rm -rf /data/lina /opt/lina \
+    && yarn build:prod \
+    && test -s /data/lina/index.html \
+    && cp -a /data/lina /opt/lina
